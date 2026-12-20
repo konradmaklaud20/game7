@@ -1,0 +1,1953 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>GTA VII - Soul of Yegoryevsk</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #111; font-family: Arial, sans-serif; }
+  canvas { display: block; }
+  #overlay {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: rgba(0,0,0,.55); color: #fff; font-size: 26px; text-align: center;
+    cursor: pointer; z-index: 3;
+  }
+  #welcome {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, rgba(20,25,45,.82), rgba(0,0,0,.95)); z-index: 5;
+  }
+  #welcome .card {
+    max-width: 640px; margin: 20px; padding: 36px 40px; text-align: center; color: #fff;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.25);
+    border-radius: 18px; box-shadow: 0 10px 50px rgba(0,0,0,.6);
+  }
+  #welcome p { font-size: 21px; line-height: 1.55; margin: 0 0 28px; }
+  #welcome button {
+    font-size: 24px; font-weight: bold; color: #fff; padding: 14px 54px; cursor: pointer;
+    background: linear-gradient(#ff9a2e, #e8681a); border: none; border-radius: 12px;
+    box-shadow: 0 4px 0 #a8460f; transition: transform .1s;
+  }
+  #welcome button:hover { transform: scale(1.05); }
+  #welcome button:active { transform: translateY(3px); box-shadow: 0 1px 0 #a8460f; }
+  #warn {
+    display: none; position: fixed; top: 12px; left: 50%; transform: translateX(-50%);
+    max-width: 680px; color: #fff; background: rgba(180,60,40,.9); padding: 10px 16px;
+    border-radius: 8px; font-size: 14px; z-index: 6; text-align: center; line-height: 1.4;
+  }
+  #toast {
+    position: fixed; top: 18%; left: 50%; transform: translateX(-50%);
+    color: #fff; background: rgba(0,0,0,.65); padding: 14px 24px; border-radius: 12px;
+    font-size: 24px; z-index: 2; text-align: center; opacity: 0; transition: opacity .4s;
+    pointer-events: none;
+  }
+  #bigTitle {
+    position: fixed; top: 38%; left: 0; right: 0; text-align: center; z-index: 2;
+    color: #fff; font-size: 84px; font-weight: bold; letter-spacing: 2px;
+    text-shadow: 0 0 20px rgba(0,0,0,.9), 0 4px 0 rgba(0,0,0,.6);
+    opacity: 0; transition: opacity .6s; pointer-events: none;
+  }
+  #bigTitle small { display: block; font-size: 30px; margin-top: 10px; font-weight: normal; }
+  #prompt {
+    position: fixed; bottom: 16%; left: 50%; transform: translateX(-50%);
+    color: #fff; background: rgba(0,0,0,.65); padding: 10px 22px; border-radius: 10px;
+    font-size: 22px; z-index: 2; display: none; pointer-events: none;
+  }
+  #fade {
+    position: fixed; inset: 0; background: #000; opacity: 0; z-index: 4;
+    transition: opacity .4s; pointer-events: none;
+  }
+
+  /* ---------- Босс ---------- */
+  #bossbar {
+    position: fixed; left: 50%; bottom: 5%; transform: translateX(-50%);
+    width: min(760px, 80vw); z-index: 2; opacity: 0; transition: opacity 1s; pointer-events: none;
+  }
+  #bossName {
+    color: #e8dcc0; font-family: Georgia, 'Times New Roman', serif; font-size: 22px;
+    letter-spacing: 2px; text-shadow: 0 2px 4px #000; margin-bottom: 6px;
+  }
+  #bossHp {
+    position: relative; height: 18px; background: rgba(0,0,0,.7);
+    border: 2px solid #6b5a3a; box-shadow: 0 0 12px rgba(0,0,0,.8);
+  }
+  #bossTrail { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; background: #c9a227; }
+  #bossFill  { position: absolute; left: 0; top: 0; bottom: 0; width: 100%;
+               background: linear-gradient(#d43a3a, #7a1111); transition: width .08s; }
+  #bossHp::after {
+    content: ''; position: absolute; inset: 0;
+    background: repeating-linear-gradient(90deg, transparent 0, transparent calc(10% - 2px),
+                rgba(0,0,0,.65) calc(10% - 2px), rgba(0,0,0,.65) 10%);
+  }
+  #souls {
+    position: fixed; left: 0; right: 0; top: 40%; padding: 26px 0; text-align: center; z-index: 3;
+    font-family: Georgia, 'Times New Roman', serif; font-size: 88px; letter-spacing: 14px;
+    opacity: 0; transition: opacity 1s; pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(0,0,0,.78) 20%, rgba(0,0,0,.78) 80%, transparent);
+  }
+  #souls.red  { color: #a81c1c; }
+  #souls.gold { color: #d9b650; }
+
+  #reward {
+    position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
+    background: radial-gradient(circle at center, rgba(40,30,10,.85), rgba(0,0,0,.96)); z-index: 7;
+  }
+  #reward .card {
+    max-width: 680px; margin: 20px; padding: 40px 44px; text-align: center; color: #fff;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(255,220,120,.5);
+    border-radius: 18px; box-shadow: 0 10px 60px rgba(0,0,0,.7);
+  }
+  #reward h2 { margin: 0 0 18px; font-size: 38px; color: #ffd66b; }
+  #reward p { font-size: 26px; line-height: 1.5; margin: 0 0 26px; }
+  #keyText { color: #ffd66b; font-family: Consolas, monospace; letter-spacing: 1px; white-space: nowrap; }
+  #copyBtn {
+    font-size: 22px; font-weight: bold; color: #fff; padding: 12px 40px; cursor: pointer;
+    background: linear-gradient(#ff9a2e, #e8681a); border: none; border-radius: 12px;
+    box-shadow: 0 4px 0 #a8460f;
+  }
+  #copyBtn:active { transform: translateY(3px); box-shadow: 0 1px 0 #a8460f; }
+</style>
+</head>
+<body>
+
+<div id="welcome">
+  <div class="card">
+    <p>Игровая студия имени Александра Ильина представляет секретную версию игры
+       <b>GTA VII - Soul of Yegoryevsk</b>!<br><br>
+       В конце прохождения вас ждёт награда!<br>
+       Если, конечно, вы сможете дойти до конца...</p>
+    <button id="startBtn">Начать</button>
+  </div>
+</div>
+<div id="overlay">Кликни, чтобы продолжить<br><small style="font-size:15px;opacity:.8">Esc — пауза</small></div>
+<div id="warn"></div>
+<div id="toast"></div>
+<div id="bigTitle"></div>
+<div id="prompt">Нажми E, чтобы выбрать эту дверь</div>
+<div id="fade"></div>
+
+<div id="bossbar">
+  <div id="bossName"></div>
+  <div id="bossHp"><div id="bossTrail"></div><div id="bossFill"></div></div>
+</div>
+<div id="souls"></div>
+
+<div id="reward">
+  <div class="card">
+    <h2>Победа!</h2>
+    <p>Ваша обещанная награда. Вы знаете, где это применить. С Днём рождения! <span id="keyText"></span></p>
+    <button id="copyBtn">Скопировать ключ</button>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.149.0/build/three.min.js"></script>
+<script>
+(() => {
+  // =====================================================
+  //                      НАСТРОЙКИ
+  // =====================================================
+  const FACE_URL      = 'https://i.ibb.co/qYBPy0Rk/1795955762736-f89ba274-64bc-4350-a079-af7980e01982-image-1.png';
+  const PLATFORM_URL  = 'https://i.ibb.co/4nFTcFhs/18764824.jpg';
+  const PANORAMA_URL  = 'https://i.ibb.co/NgK3cC08/Egorevsk-DO-1-1681142374.jpg';   // уровень 1
+  const PANORAMA2_URL = 'https://i.ibb.co/h1wZNmZR/orig.png';                      // уровень 2
+  const BOSS_FACE_URL = 'https://i.ibb.co/gFQm9v0F/ed82b8c7-a172-4915-9cc9-6de218a875ea-1.png';
+  const MUSIC_URL     = 'https://www.ostmusic.org/sound/track/doom_eternal/22.%20The%20Only%20Thing%20They%20Fear%20Is%20You.mp3';
+  const MUSIC_VOLUME  = 0.1;                 // 10%
+
+  const REWARD_KEY    = 'YTKRX-A2P8R-B0D04';   // <- сюда вставь настоящий ключ Steam
+  const BOSS_NAME     = 'Цундере-тян, восставшая из DeepSeek';
+  const BOSS_HITS     = 20;                  // сколько ударов нужно для победы
+  const RESET_BOSS_ON_DEATH = true;          // после смерти здоровье босса восстанавливается
+
+  const GROUND_SIZE = 48;
+  const HALF        = GROUND_SIZE / 2;
+
+  const WALK_SPEED  = 4.5;
+  const RUN_SPEED   = 8.5;
+  const JUMP_SPEED  = 8;
+  const GRAVITY     = 24;
+
+  const PLAYER_R    = 0.35;
+  const PLAYER_H    = 1.7;
+  const STEP_UP     = 0.25;
+
+  const TRAP_DELAY   = 0.55;
+  const TRAP_RESPAWN = 4;
+  const ORANGE       = 0xe8821e;
+  const TILE         = 2;
+
+  const SPAWN = new THREE.Vector3(0, 0, 17);
+
+  // ---------- Уровень 2: вопросы ----------
+  // ok — номера правильных дверей (с нуля, слева направо)
+  const QUIZ = [
+    { q: 'Год основания Егорьевска?',
+      a: ['1462', '1599', '1705'], ok: [0] },
+    { q: 'Когда родился создатель этой игры?',
+      a: ['2 апреля 1999 года', '2 марта 2000 года', '2 марта 1998 года'], ok: [0, 1, 2] },
+    { q: 'Как зовут бистмастера в лоре Dota 2?',
+      a: ['Мора Хан', 'Друуд', 'Каррох'], ok: [2] }
+  ];
+
+  // ---------- Уровень 3: бой ----------
+  const ARENA_R   = 15;
+  const ROLL_DUR  = 0.55;
+  const ROLL_SPEED = 9;
+  const ATK_DUR   = 0.5;      // длительность удара мечом
+  const SWORD_REACH = 2.8;    // дальность удара героя
+  const SLASH_R = 3.8, SLASH_HALF = 0.95;
+  const SPIN_R  = 3.5;
+  const SLAM_R  = 3.2;
+  const THRUST_W = 1.2;
+
+  // =====================================================
+  //                       СЦЕНА
+  // =====================================================
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x87a9d0);
+
+  const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 1500);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  document.body.appendChild(renderer.domElement);
+
+  const MAX_TEX = Math.min(renderer.capabilities.maxTextureSize, 8192);
+
+  const hemi = new THREE.HemisphereLight(0xffffff, 0x8a8f99, 0.95);
+  scene.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff4e0, 0.85);
+  sun.position.set(14, 45, 10);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(2048, 2048);
+  const sc = sun.shadow.camera;
+  sc.left = -HALF - 6; sc.right = HALF + 6; sc.top = HALF + 6; sc.bottom = -HALF - 6;
+  sc.near = 1; sc.far = 140;
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+
+  // Группы уровней: в каждый момент виден только один
+  const L1 = new THREE.Group(); scene.add(L1);
+  const L2 = new THREE.Group(); scene.add(L2);
+  const L3 = new THREE.Group(); scene.add(L3);
+  L2.visible = false; L3.visible = false;
+
+  // ---------- Вспомогательное ----------
+  const warnEl = document.getElementById('warn');
+  function showWarning(text) {
+    warnEl.style.display = 'block';
+    warnEl.innerHTML += (warnEl.innerHTML ? '<br>' : '') + text;
+  }
+  const toastEl = document.getElementById('toast');
+  let toastTimer = 0;
+  function toast(text, ms = 2500, bad = false) {
+    toastEl.textContent = text;
+    toastEl.style.background = bad ? 'rgba(190,40,30,.92)' : 'rgba(0,0,0,.65)';
+    toastEl.style.opacity = 1;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { toastEl.style.opacity = 0; }, ms);
+  }
+  const bigEl = document.getElementById('bigTitle');
+  let bigTimer = 0;
+  function showBigTitle(text, ms, sub = '') {
+    bigEl.innerHTML = text + (sub ? '<small>' + sub + '</small>' : '');
+    bigEl.style.opacity = 1;
+    clearTimeout(bigTimer);
+    bigTimer = setTimeout(() => { bigEl.style.opacity = 0; }, ms);
+  }
+  const soulsEl = document.getElementById('souls');
+  let soulsTimer = 0;
+  function showSouls(text, cls, ms) {
+    soulsEl.className = cls;
+    soulsEl.textContent = text;
+    soulsEl.style.opacity = 1;
+    clearTimeout(soulsTimer);
+    if (ms) soulsTimer = setTimeout(() => { soulsEl.style.opacity = 0; }, ms);
+  }
+  const promptEl = document.getElementById('prompt');
+  const fadeEl = document.getElementById('fade');
+
+  let busy = false;   // true во время переходов — управление отключено
+  function transition(fn) {
+    busy = true;
+    fadeEl.style.opacity = 1;
+    setTimeout(() => {
+      fn();
+      setTimeout(() => { fadeEl.style.opacity = 0; busy = false; }, 150);
+    }, 450);
+  }
+
+  function loadImage(url) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.referrerPolicy = 'no-referrer';
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error('Не загрузилось: ' + url));
+      img.src = url;
+    });
+  }
+
+  function limitSize(img, max) {
+    const k = Math.min(1, max / Math.max(img.width, img.height));
+    if (k === 1) return img;
+    const c = document.createElement('canvas');
+    c.width = Math.floor(img.width * k);
+    c.height = Math.floor(img.height * k);
+    c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return c;
+  }
+
+  // Перенос текста по словам + автоподбор размера шрифта
+  function wrapLines(g, text, maxW) {
+    const words = text.split(' ');
+    const lines = [];
+    let cur = '';
+    for (const w of words) {
+      const test = cur ? cur + ' ' + w : w;
+      if (g.measureText(test).width > maxW && cur) { lines.push(cur); cur = w; }
+      else cur = test;
+    }
+    if (cur) lines.push(cur);
+    return lines;
+  }
+  function fitText(g, text, cx, cy, maxW, maxH, font0, color) {
+    let size = font0, lines = [];
+    for (; size > 14; size -= 4) {
+      g.font = 'bold ' + size + 'px Arial';
+      lines = wrapLines(g, text, maxW);
+      if (lines.length * size * 1.2 <= maxH) break;
+    }
+    g.fillStyle = color;
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    lines.forEach((l, i) => g.fillText(l, cx, cy + (i - (lines.length - 1) / 2) * size * 1.2));
+  }
+
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = t => t * t * (3 - 2 * t);
+  function turnTo(cur, target, maxStep) {
+    const d = Math.atan2(Math.sin(target - cur), Math.cos(target - cur));
+    return cur + Math.max(-maxStep, Math.min(maxStep, d));
+  }
+
+  // =====================================================
+  //                       МУЗЫКА
+  // =====================================================
+  const music = new Audio();
+  music.loop = true;
+  music.volume = MUSIC_VOLUME;
+  music.preload = 'auto';
+  music.addEventListener('error', () => showWarning('Не удалось загрузить музыку. Скачай mp3 в папку игры и поменяй MUSIC_URL.'));
+  music.src = MUSIC_URL;
+
+  // =====================================================
+  //          ПАНОРАМА ГОРОДА (вместо стен), у каждого уровня своя
+  // =====================================================
+  function makeFallbackPanorama() {
+    const W = 2048, H = 1024;
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const g = c.getContext('2d');
+    const sky = g.createLinearGradient(0, 0, 0, H / 2);
+    sky.addColorStop(0, '#3d6fb5'); sky.addColorStop(1, '#d6e8f7');
+    g.fillStyle = sky; g.fillRect(0, 0, W, H / 2);
+    g.fillStyle = '#5b5f66'; g.fillRect(0, H / 2, W, H / 2);
+    let seed = 7;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    [['#8d9bb0', 60, 120], ['#6f7d92', 70, 170], ['#4a566b', 90, 230]].forEach(([color, minH, maxH]) => {
+      let x = 0;
+      while (x < W) {
+        const bw = 35 + rnd() * 80, bh = minH + rnd() * (maxH - minH);
+        g.fillStyle = color;
+        g.fillRect(x, H / 2 - bh, bw, bh + 4);
+        x += bw + rnd() * 6;
+      }
+    });
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    return t;
+  }
+
+  const pano = new THREE.Group();
+  scene.add(pano);
+
+  function buildPanorama(tex, aspect) {
+    pano.clear();
+    const mat = new THREE.MeshBasicMaterial({ map: tex, depthWrite: false, toneMapped: false });
+    let geo;
+    if (aspect < 2.1) {
+      geo = new THREE.SphereGeometry(600, 64, 40);
+    } else {
+      const R = 500;
+      const H = (2 * Math.PI * R) / aspect;
+      geo = new THREE.CylinderGeometry(R, R, H, 96, 1, true);
+    }
+    geo.scale(-1, 1, 1);
+    const m = new THREE.Mesh(geo, mat);
+    m.renderOrder = -1000;
+    m.frustumCulled = false;
+    pano.add(m);
+  }
+
+  const fallbackPano = makeFallbackPanorama();
+  const panoData = { 1: { tex: fallbackPano, aspect: 2 }, 2: { tex: fallbackPano, aspect: 2 } };
+  let panoCurrent = 1;
+  function setPanorama(n) {
+    panoCurrent = n;
+    buildPanorama(panoData[n].tex, panoData[n].aspect);
+  }
+  function loadPano(n, url) {
+    if (!url) return;
+    loadImage(url).then(img => {
+      const aspect = img.width / img.height;
+      const t = new THREE.Texture(limitSize(img, MAX_TEX));
+      t.encoding = THREE.sRGBEncoding;
+      t.anisotropy = 8;
+      t.needsUpdate = true;
+      panoData[n] = { tex: t, aspect };
+      if (panoCurrent === n) setPanorama(n);
+    }).catch(() => showWarning('Не удалось загрузить панораму уровня ' + n + '. Проверь ссылку.'));
+  }
+  setPanorama(1);
+  loadPano(1, PANORAMA_URL);
+  loadPano(2, PANORAMA2_URL);
+
+  // =====================================================
+  //            ЛУЧ СВЕТА (общий для обоих уровней)
+  // =====================================================
+  const beams = [];
+  function makeTitleSprite(text) {
+    const c = document.createElement('canvas');
+    c.width = 1024; c.height = 256;
+    const g = c.getContext('2d');
+    g.font = 'bold 150px Arial';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 16; g.strokeStyle = '#1b2a55'; g.strokeText(text, 512, 128);
+    g.fillStyle = '#ffffff'; g.fillText(text, 512, 128);
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding;
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, toneMapped: false }));
+    spr.scale.set(8, 2, 1);
+    return spr;
+  }
+  function makeBeam(parent, x, topY, z, title) {
+    const g = new THREE.Group();
+    g.position.set(x, topY, z);
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.6, 1.6, 40, 32, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0x8fd3ff, transparent: true, opacity: 0.32, side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending, depthWrite: false }));
+    beam.position.y = 20;
+    const core = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.5, 0.5, 40, 16, 1, true),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending, depthWrite: false }));
+    core.position.y = 20;
+    const pad = new THREE.Mesh(
+      new THREE.CircleGeometry(2.4, 48),
+      new THREE.MeshBasicMaterial({ color: 0x8fd3ff, transparent: true, opacity: 0.45,
+        blending: THREE.AdditiveBlending, depthWrite: false }));
+    pad.rotation.x = -Math.PI / 2;
+    pad.position.y = 0.03;
+    const light = new THREE.PointLight(0x8fd3ff, 1.4, 16);
+    light.position.y = 2;
+    const spr = makeTitleSprite(title);
+    spr.position.y = 7;
+    g.add(beam, core, pad, light, spr);
+    parent.add(g);
+    beams.push({ beam, core, pad, light });
+    return g;
+  }
+
+  // =====================================================
+  //                  УРОВЕНЬ 1: ЗЕМЛЯ
+  // =====================================================
+  function makeFloorTexture(rw, rd, c1, c2) {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = c1; g.fillRect(0, 0, 128, 128);
+    g.fillStyle = c2; g.fillRect(0, 0, 64, 64); g.fillRect(64, 64, 64, 64);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.repeat.set(rw, rd);
+    t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = 8;
+    return t;
+  }
+  const ground = new THREE.Mesh(
+    new THREE.BoxGeometry(GROUND_SIZE, 2, GROUND_SIZE),
+    [0, 1, 2, 3, 4, 5].map(i => new THREE.MeshStandardMaterial(
+      i === 2 ? { map: makeFloorTexture(GROUND_SIZE / 2, GROUND_SIZE / 2, '#c9b79c', '#bba98e'), roughness: 0.9 }
+              : { color: 0x8c7c63, roughness: 1 }))
+  );
+  ground.position.y = -1;
+  ground.receiveShadow = true;
+  L1.add(ground);
+
+  // =====================================================
+  //                 УРОВЕНЬ 1: ПЛАТФОРМЫ
+  // =====================================================
+  const boxes = [];       // платформы уровня 1
+  const traps = [];
+  const PLATFORM_THICK = 1.2;
+  const sideMatShared = new THREE.MeshStandardMaterial({ color: ORANGE, roughness: 0.85 });
+
+  function addPlatform(x, z, top, w = 3, d = 3, opts = {}) {
+    const sideMat = opts.trap ? sideMatShared.clone() : sideMatShared;
+    const topMat = new THREE.MeshStandardMaterial({ color: ORANGE, roughness: 0.85 });
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(w, PLATFORM_THICK, d),
+      [sideMat, sideMat, topMat, sideMat, sideMat, sideMat]
+    );
+    mesh.position.set(x, top - PLATFORM_THICK / 2, z);
+    mesh.castShadow = mesh.receiveShadow = true;
+    L1.add(mesh);
+    const b = {
+      mesh, w, d, topMat, sideMat,
+      minX: x - w / 2, maxX: x + w / 2, minZ: z - d / 2, maxZ: z + d / 2,
+      minY: top - PLATFORM_THICK, maxY: top,
+      bx: x, by: mesh.position.y, bz: z,
+      active: true, trap: !!opts.trap, state: 'idle', t: 0
+    };
+    boxes.push(b);
+    if (b.trap) traps.push(b);
+    return b;
+  }
+
+  const SPIRAL = {
+    count:  30,     // количество платформ
+    cx: 0, cz: 2,   // центр спирали
+    R: 11,          // радиус спирали
+    dTheta: 0.6,    // угол между соседними платформами (рад) — расстояние между ними ≈ 4.4 м
+    y0: 0.6,        // высота первой платформы
+    dy: 1.0         // подъём на каждой следующей платформе
+  };
+  const SIGN_NUMBER   = 24;
+  const TRAP_NUMBERS  = [6, 12, 17, 21, 29, 30];
+
+  const PATH = [];
+  for (let i = 0; i < SPIRAL.count; i++) {
+    const th = i * SPIRAL.dTheta;
+    PATH.push({
+      th,
+      x: SPIRAL.cx - SPIRAL.R * Math.sin(th),
+      z: SPIRAL.cz + SPIRAL.R * Math.cos(th),
+      y: SPIRAL.y0 + i * SPIRAL.dy
+    });
+  }
+
+  const pathPlatforms = PATH.map((s, i) =>
+    addPlatform(s.x, s.z, s.y, i === 0 ? 4 : 3, 3, { trap: TRAP_NUMBERS.includes(i + 1) }));
+
+  const last = PATH[PATH.length - 1];
+  const tanX = -Math.cos(last.th), tanZ = -Math.sin(last.th);
+  const finalPlatform = addPlatform(last.x + tanX * 8, last.z + tanZ * 8, last.y + SPIRAL.dy, 8, 8);
+
+  function makeFallbackTop() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = '#f0903a'; g.fillRect(0, 0, 128, 128);
+    g.strokeStyle = '#c4651a'; g.lineWidth = 6; g.strokeRect(3, 3, 122, 122);
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    return t;
+  }
+  function applyTopTexture(base) {
+    boxes.forEach(b => {
+      const t = base.clone();
+      t.wrapS = t.wrapT = THREE.RepeatWrapping;
+      t.repeat.set(b.w / TILE, b.d / TILE);
+      t.anisotropy = 8;
+      t.encoding = THREE.sRGBEncoding;
+      t.needsUpdate = true;
+      b.topMat.map = t;
+      b.topMat.color.set(0xffffff);
+      b.topMat.needsUpdate = true;
+    });
+  }
+  loadImage(PLATFORM_URL).then(img => {
+    const base = new THREE.Texture(limitSize(img, 2048));
+    base.needsUpdate = true;
+    applyTopTexture(base);
+  }).catch(() => {
+    applyTopTexture(makeFallbackTop());
+    showWarning('Не удалось загрузить текстуру платформ. Проверь PLATFORM_URL.');
+  });
+
+  // ---------- Табличка ----------
+  const woodMat = new THREE.MeshStandardMaterial({ color: 0x8a5a2b, roughness: 0.9 });
+  function makeSign(lines, w, h, fontPx, x, y, z, rotY = 0) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = Math.round(512 * h / w);
+    const g = c.getContext('2d');
+    g.fillStyle = '#8a5a2b'; g.fillRect(0, 0, c.width, c.height);
+    g.strokeStyle = '#5a3718'; g.lineWidth = 14; g.strokeRect(7, 7, c.width - 14, c.height - 14);
+    g.fillStyle = '#fff1c9'; g.font = 'bold ' + fontPx + 'px Arial';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    lines.forEach((l, i) => g.fillText(l, c.width / 2, c.height / 2 + (i - (lines.length - 1) / 2) * fontPx * 1.25));
+    const tex = new THREE.CanvasTexture(c);
+    tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
+    const faceMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 });
+
+    const grp = new THREE.Group();
+    const board = new THREE.Mesh(new THREE.BoxGeometry(w, h, 0.12),
+      [woodMat, woodMat, woodMat, woodMat, faceMat, woodMat]);
+    board.position.y = 1.0 + h / 2;
+    board.castShadow = true;
+    grp.add(board);
+    [-1, 1].forEach(s => {
+      const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.2, 0.12), woodMat);
+      post.position.set(s * (w / 2 - 0.2), 0.6, -0.02);
+      post.castShadow = true;
+      grp.add(post);
+    });
+    grp.position.set(x, y, z);
+    grp.rotation.y = rotY;
+    L1.add(grp);
+    return grp;
+  }
+
+  (function placeSign() {
+    const i  = SIGN_NUMBER - 1;
+    const s  = PATH[i];
+    const sp = pathPlatforms[i];
+    const outX = -Math.sin(s.th), outZ = Math.cos(s.th);
+    const tX   = -Math.cos(s.th), tZ   = -Math.sin(s.th);
+    let fX = -outX * 0.8 - tX * 0.6, fZ = -outZ * 0.8 - tZ * 0.6;
+    const len = Math.hypot(fX, fZ); fX /= len; fZ /= len;
+    makeSign(['Для ускорения', 'нажми клавишу R'], 1.9, 1.0, 46,
+             sp.bx + outX * 1.0, sp.maxY, sp.bz + outZ * 1.0, Math.atan2(fX, fZ));
+  })();
+
+  // Финиш уровня 1
+  const fx0 = finalPlatform.bx, fz0 = finalPlatform.bz;
+  makeBeam(L1, fx0, finalPlatform.maxY, fz0, 'Уровень 2');
+
+  // =====================================================
+  //                УРОВЕНЬ 2: КОМНАТА С ДВЕРЯМИ
+  // =====================================================
+  const ROOM_W = 26, ROOM_D = 20, WALL_H = 11.5;
+  const WALL_Z = -ROOM_D / 2;            // передняя грань стены (z = -10)
+  const L2_START = { x: 0, z: 6 };
+  const DOOR_W = 5.4, DOOR_H = 6.4;
+  const DOOR_X = [-8, 0, 8];
+  const BEAM3 = { x: 0, z: -3 };
+
+  const room2Floor = new THREE.Mesh(
+    new THREE.BoxGeometry(ROOM_W, 1, ROOM_D),
+    [0, 1, 2, 3, 4, 5].map(i => new THREE.MeshStandardMaterial(
+      i === 2 ? { map: makeFloorTexture(13, 10, '#b9c5d8', '#a5b3ca'), roughness: 0.9 }
+              : { color: 0x6d7a90, roughness: 1 }))
+  );
+  room2Floor.position.y = -0.5;
+  room2Floor.receiveShadow = true;
+  L2.add(room2Floor);
+
+  const wall = new THREE.Mesh(
+    new THREE.BoxGeometry(ROOM_W, WALL_H, 1),
+    new THREE.MeshStandardMaterial({ color: 0xd9cfba, roughness: 0.95 })
+  );
+  wall.position.set(0, WALL_H / 2, WALL_Z - 0.5);
+  wall.castShadow = wall.receiveShadow = true;
+  L2.add(wall);
+
+  // Плашка с вопросом над дверьми
+  const boardCanvas = document.createElement('canvas');
+  boardCanvas.width = 2048; boardCanvas.height = 290;
+  const boardTex = new THREE.CanvasTexture(boardCanvas);
+  boardTex.encoding = THREE.sRGBEncoding; boardTex.anisotropy = 8;
+  const board = new THREE.Mesh(
+    new THREE.PlaneGeometry(24, 24 * 290 / 2048),
+    new THREE.MeshBasicMaterial({ map: boardTex, toneMapped: false })
+  );
+  board.position.set(0, 8.9, WALL_Z + 0.02);
+  L2.add(board);
+
+  function drawBoard(label, text) {
+    const g = boardCanvas.getContext('2d');
+    const W = boardCanvas.width, H = boardCanvas.height;
+    g.fillStyle = '#1d2c4d'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#7fa6e6'; g.lineWidth = 10; g.strokeRect(10, 10, W - 20, H - 20);
+    g.font = 'bold 40px Arial'; g.fillStyle = '#8fb4f0';
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(label, W / 2, 46);
+    fitText(g, text, W / 2, H / 2 + 22, W - 160, H - 110, 110, '#ffffff');
+    boardTex.needsUpdate = true;
+  }
+
+  // Двери
+  const doors = [];
+  const doorBodyMat = new THREE.MeshStandardMaterial({ color: 0x2f4f86, roughness: 0.7 });
+  const frameMat = new THREE.MeshStandardMaterial({ color: 0x5a3718, roughness: 0.9 });
+  const goldMat = new THREE.MeshStandardMaterial({ color: 0xe0b341, metalness: 0.6, roughness: 0.3 });
+
+  DOOR_X.forEach(dx => {
+    const set = new THREE.Group();
+
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(DOOR_W + 0.7, DOOR_H + 0.5, 0.12), frameMat);
+    frame.position.set(dx, (DOOR_H + 0.5) / 2, WALL_Z + 0.06);
+    set.add(frame);
+
+    const doorway = new THREE.Mesh(
+      new THREE.PlaneGeometry(DOOR_W, DOOR_H),
+      new THREE.MeshBasicMaterial({ color: 0xcfeeff, toneMapped: false })
+    );
+    doorway.position.set(dx, DOOR_H / 2, WALL_Z + 0.13);
+    set.add(doorway);
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 432; canvas.height = 512;
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
+    const frontMat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.7 });
+
+    const pivot = new THREE.Group();                       // петля на левом краю
+    pivot.position.set(dx - DOOR_W / 2, 0, WALL_Z + 0.3);
+    const panel = new THREE.Mesh(
+      new THREE.BoxGeometry(DOOR_W, DOOR_H, 0.2),
+      [doorBodyMat, doorBodyMat, doorBodyMat, doorBodyMat, frontMat, doorBodyMat]
+    );
+    panel.position.set(DOOR_W / 2, DOOR_H / 2, 0);
+    panel.castShadow = true;
+    const handle = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), goldMat);
+    handle.position.set(DOOR_W - 0.55, DOOR_H * 0.45, 0.2);
+    panel.add(handle);
+    pivot.add(panel);
+    set.add(pivot);
+
+    L2.add(set);
+    doors.push({ set, pivot, canvas, tex, open: false, x: dx });
+  });
+
+  function drawDoor(d, text) {
+    const g = d.canvas.getContext('2d');
+    const W = d.canvas.width, H = d.canvas.height;
+    g.fillStyle = '#2f4f86'; g.fillRect(0, 0, W, H);
+    g.strokeStyle = '#1d3358'; g.lineWidth = 18; g.strokeRect(9, 9, W - 18, H - 18);
+    g.strokeStyle = '#6a91d0'; g.lineWidth = 6; g.strokeRect(34, 34, W - 68, H - 68);
+    fitText(g, text, W / 2, H * 0.48, W - 120, H * 0.6, 90, '#ffffff');
+    d.tex.needsUpdate = true;
+  }
+
+  // Луч на финале уровня 2 (переход на уровень 3)
+  const beam3 = makeBeam(L2, BEAM3.x, 0, BEAM3.z, 'Уровень 3');
+  beam3.visible = false;
+
+  let stage = 0;   // 0..2 — вопросы, 3 — финал уровня 2
+  function setStage(n) {
+    stage = n;
+    if (n < QUIZ.length) {
+      drawBoard('Вопрос ' + (n + 1) + ' из ' + QUIZ.length, QUIZ[n].q);
+      doors.forEach((d, i) => {
+        d.set.visible = true; d.open = false; d.pivot.rotation.y = 0;
+        drawDoor(d, QUIZ[n].a[i]);
+      });
+      beam3.visible = false;
+    } else {
+      drawBoard('Финал', 'Все вопросы позади! Шагай в луч — впереди Уровень 3');
+      doors.forEach(d => { d.set.visible = false; });
+      beam3.visible = true;
+    }
+  }
+  setStage(0);
+
+  // =====================================================
+  //                      ПЕРСОНАЖ
+  // =====================================================
+  const FLIP_Y = 0.9;   // центр тела: вокруг него вращаемся при перекате/падении
+  const bodyMat = new THREE.MeshStandardMaterial({ color: 0xd8a658, roughness: 0.7 });
+  function part(geo, parent, x = 0, y = 0, z = 0) {
+    const m = new THREE.Mesh(geo, bodyMat);
+    m.position.set(x, y, z);
+    m.castShadow = true;
+    parent.add(m);
+    return m;
+  }
+
+  const player = new THREE.Group();
+  const flip   = new THREE.Group();          // поворот (yaw) + кувырок
+  flip.rotation.order = 'YXZ';
+  flip.position.y = FLIP_Y;
+  const model  = new THREE.Group();
+  model.scale.setScalar(0.85);
+  model.position.y = -FLIP_Y;
+  flip.add(model);
+  player.add(flip);
+  scene.add(player);
+  player.position.copy(SPAWN);
+
+  part(new THREE.CapsuleGeometry(0.3, 0.4, 8, 16), model, 0, 1.15, 0);
+  const HEAD_R = 0.32;
+  const head = part(new THREE.SphereGeometry(HEAD_R, 32, 24), model, 0, 1.88, 0);
+
+  function makeLimb(x, y, length, radius, centerY) {
+    const pivot = new THREE.Group();
+    pivot.position.set(x, y, 0);
+    part(new THREE.CapsuleGeometry(radius, length, 8, 12), pivot, 0, centerY, 0);
+    model.add(pivot);
+    return pivot;
+  }
+  const legL = makeLimb(-0.16, 0.8, 0.45, 0.17, -0.4);
+  const legR = makeLimb( 0.16, 0.8, 0.45, 0.17, -0.4);
+  const armL = makeLimb(-0.42, 1.5, 0.45, 0.11, -0.33);
+  const armR = makeLimb( 0.42, 1.5, 0.45, 0.11, -0.33);
+
+  // Татуировки лежат на изогнутой поверхности предплечий; белый фон исходников убирается.
+  function addForearmTattoo(arm, url, label) {
+    loadImage(url).then(img => {
+      const texH = 512;
+      const texW = Math.max(256, Math.round(texH * img.width / img.height));
+      const canvas = document.createElement('canvas');
+      canvas.width = texW;
+      canvas.height = texH;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.clearRect(0, 0, texW, texH);
+      ctx.drawImage(img, 0, 0, texW, texH);
+
+      const pixels = ctx.getImageData(0, 0, texW, texH);
+      const data = pixels.data;
+      for (let i = 0; i < data.length; i += 4) {
+        const luminance = data[i] * 0.299 + data[i + 1] * 0.587 + data[i + 2] * 0.114;
+        const sourceAlpha = data[i + 3] / 255;
+        const inkAlpha = Math.max(0, Math.min(1, (246 - luminance) / 210));
+        data[i] = 22;
+        data[i + 1] = 19;
+        data[i + 2] = 18;
+        data[i + 3] = Math.round(sourceAlpha * inkAlpha * 255);
+      }
+      ctx.putImageData(pixels, 0, 0);
+
+      const texture = new THREE.CanvasTexture(canvas);
+      texture.encoding = THREE.sRGBEncoding;
+      texture.anisotropy = 8;
+      texture.needsUpdate = true;
+
+      const tattooHeight = 0.30;
+      const tattooRadius = 0.1115;
+      const tattooArc = Math.min(Math.PI * 0.85, (tattooHeight * texW / texH) / tattooRadius);
+      const geometry = new THREE.CylinderGeometry(
+  tattooRadius, tattooRadius, tattooHeight, 48, 1, true,
+  -tattooArc / 2, tattooArc
+);
+      const material = new THREE.MeshStandardMaterial({
+        map: texture, transparent: true, alphaTest: 0.02,
+        roughness: 1, metalness: 0,
+        side: THREE.DoubleSide, depthWrite: false,
+        polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1
+      });
+      const tattoo = new THREE.Mesh(geometry, material);
+      tattoo.position.set(0, -0.42, 0);
+      tattoo.castShadow = false;
+      tattoo.receiveShadow = false;
+      tattoo.renderOrder = 2;
+      tattoo.frustumCulled = false;
+      arm.add(tattoo);
+    }).catch(() => showWarning('Не удалось загрузить ' + label + '. Проверь ссылку.'));
+  }
+
+  addForearmTattoo(armL,
+    'https://i.ibb.co/Sj7FMx0/photo-2025-12-02-19-53-18.png', 'татуировку правой руки');
+  addForearmTattoo(armR,
+    'https://i.ibb.co/nNd9rksZ/photo-2026-01-06-00-42-48.png', 'татуировку левой руки');
+
+  function makeFaceMesh(headR, headPos, parent, mat) {
+    const A = 1.5;
+    const f = new THREE.Mesh(
+      new THREE.SphereGeometry(headR * 1.015, 32, 32,
+        Math.PI / 2 - A / 2, A, Math.PI / 2 - A / 2, A),
+      mat
+    );
+    f.position.copy(headPos);
+    parent.add(f);
+    return f;
+  }
+  const faceMat = new THREE.MeshStandardMaterial({ roughness: 0.9, transparent: true });
+  makeFaceMesh(HEAD_R, head.position, model, faceMat);
+
+  // Утрированный глянец на лысой макушке: прозрачный clearcoat-купол и яркий блик.
+  const scalpShell = new THREE.Mesh(
+    new THREE.SphereGeometry(HEAD_R * 1.008, 48, 24, 0, Math.PI * 2, 0.025, 0.66),
+    new THREE.MeshPhysicalMaterial({
+      color: 0xffffff, metalness: 0, roughness: 0.035,
+      clearcoat: 1, clearcoatRoughness: 0.015,
+      transparent: true, opacity: 0.18,
+      side: THREE.DoubleSide, depthWrite: false
+    })
+  );
+  scalpShell.position.copy(head.position);
+  scalpShell.renderOrder = 1;
+  model.add(scalpShell);
+
+  const scalpShineCanvas = document.createElement('canvas');
+  scalpShineCanvas.width = 256;
+  scalpShineCanvas.height = 128;
+  const scalpShineCtx = scalpShineCanvas.getContext('2d');
+  scalpShineCtx.save();
+  scalpShineCtx.translate(128, 65);
+  scalpShineCtx.rotate(-0.18);
+  scalpShineCtx.beginPath();
+  scalpShineCtx.ellipse(0, 0, 116, 51, 0, 0, Math.PI * 2);
+  scalpShineCtx.clip();
+  const scalpGlow = scalpShineCtx.createRadialGradient(0, 0, 4, 0, 0, 118);
+  scalpGlow.addColorStop(0, 'rgba(255,255,255,1)');
+  scalpGlow.addColorStop(0.28, 'rgba(255,255,255,0.98)');
+  scalpGlow.addColorStop(0.62, 'rgba(255,255,255,0.48)');
+  scalpGlow.addColorStop(1, 'rgba(255,255,255,0)');
+  scalpShineCtx.fillStyle = scalpGlow;
+  scalpShineCtx.fillRect(-128, -65, 256, 130);
+  scalpShineCtx.restore();
+  scalpShineCtx.save();
+  scalpShineCtx.translate(112, 54);
+  scalpShineCtx.rotate(-0.18);
+  const sharpGlint = scalpShineCtx.createLinearGradient(-72, 0, 72, 0);
+  sharpGlint.addColorStop(0, 'rgba(255,255,255,0)');
+  sharpGlint.addColorStop(0.24, 'rgba(255,255,255,0.72)');
+  sharpGlint.addColorStop(0.5, 'rgba(255,255,255,1)');
+  sharpGlint.addColorStop(0.78, 'rgba(255,255,255,0.72)');
+  sharpGlint.addColorStop(1, 'rgba(255,255,255,0)');
+  scalpShineCtx.fillStyle = sharpGlint;
+  scalpShineCtx.beginPath();
+  scalpShineCtx.ellipse(0, 0, 72, 7, 0, 0, Math.PI * 2);
+  scalpShineCtx.fill();
+  scalpShineCtx.restore();
+  const scalpShineTexture = new THREE.CanvasTexture(scalpShineCanvas);
+  scalpShineTexture.encoding = THREE.sRGBEncoding;
+  scalpShineTexture.needsUpdate = true;
+  const scalpShine = new THREE.Mesh(
+    new THREE.SphereGeometry(HEAD_R * 1.014, 40, 20,
+      Math.PI * 1.2, Math.PI * 0.6, 0.06, 0.62),
+    new THREE.MeshBasicMaterial({
+      map: scalpShineTexture, transparent: true, opacity: 0.98,
+      blending: THREE.AdditiveBlending, depthWrite: false,
+      side: THREE.DoubleSide, toneMapped: false
+    })
+  );
+  scalpShine.position.copy(head.position);
+  scalpShine.renderOrder = 2;
+  model.add(scalpShine);
+
+  function makeFallbackFace() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d');
+    g.fillStyle = '#222';
+    g.beginPath(); g.arc(90, 105, 14, 0, 7); g.fill();
+    g.beginPath(); g.arc(166, 105, 14, 0, 7); g.fill();
+    g.strokeStyle = '#222'; g.lineWidth = 9; g.lineCap = 'round';
+    g.beginPath(); g.arc(128, 140, 50, 0.15 * Math.PI, 0.85 * Math.PI); g.stroke();
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    return t;
+  }
+  faceMat.map = makeFallbackFace();
+
+  function loadFaceInto(mat, url, label) {
+    loadImage(url).then(img => {
+      const size = 512;
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const s = Math.min(img.width, img.height);
+      c.getContext('2d').drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
+      const tex = new THREE.CanvasTexture(c);
+      tex.encoding = THREE.sRGBEncoding;
+      tex.anisotropy = 8;
+      mat.map = tex;
+      mat.needsUpdate = true;
+    }).catch(() => showWarning('Не удалось загрузить ' + label + '. Проверь ссылку.'));
+  }
+  loadFaceInto(faceMat, FACE_URL, 'фото лица');
+
+  // Меч героя (виден только на уровне 3). Клинок продолжает руку вниз и чуть наклонён вперёд
+  const sword = new THREE.Group();
+  sword.position.set(0, -0.62, 0.02);
+  sword.rotation.x = -0.35;
+  sword.visible = false;
+  (function buildSword() {
+    const steel = new THREE.MeshStandardMaterial({ color: 0xd3dbe6, metalness: 0.8, roughness: 0.25 });
+    const dark  = new THREE.MeshStandardMaterial({ color: 0x2a1a12, roughness: 0.8 });
+    const gold  = new THREE.MeshStandardMaterial({ color: 0xd9b44a, metalness: 0.7, roughness: 0.3 });
+    const add = (geo, mat, x, y, z) => {
+      const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; sword.add(m); return m;
+    };
+    add(new THREE.SphereGeometry(0.045, 12, 10), gold, 0, 0.13, 0);          // навершие
+    add(new THREE.BoxGeometry(0.04, 0.26, 0.04), dark, 0, 0, 0);             // рукоять
+    add(new THREE.BoxGeometry(0.045, 0.05, 0.28), gold, 0, -0.14, 0);        // гарда
+    add(new THREE.BoxGeometry(0.03, 1.0, 0.085), steel, 0, -0.665, 0);       // клинок
+    const tip = add(new THREE.ConeGeometry(0.06, 0.14, 4), steel, 0, -1.235, 0);
+    tip.rotation.y = Math.PI / 4; tip.rotation.x = Math.PI; tip.scale.set(0.5, 1, 1.4);
+  })();
+  armR.add(sword);
+
+  // =====================================================
+  //                 УРОВЕНЬ 3: АРЕНА БОССА
+  // =====================================================
+  function makeArenaTexture() {
+    const S = 1024, c = document.createElement('canvas');
+    c.width = c.height = S;
+    const g = c.getContext('2d');
+    g.fillStyle = '#25262e'; g.fillRect(0, 0, S, S);
+    let seed = 3;
+    const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 3000; i++) {
+      const v = 30 + Math.floor(rnd() * 40);
+      g.fillStyle = 'rgba(' + v + ',' + v + ',' + (v + 8) + ',0.18)';
+      g.fillRect(rnd() * S, rnd() * S, 3 + rnd() * 16, 3 + rnd() * 16);
+    }
+    const C = S / 2;
+    g.strokeStyle = 'rgba(0,0,0,.55)'; g.lineWidth = 4;
+    [140, 280, 420, 500].forEach(r => { g.beginPath(); g.arc(C, C, r, 0, Math.PI * 2); g.stroke(); });
+    for (let a = 0; a < 32; a++) {
+      const ang = a / 32 * Math.PI * 2;
+      g.beginPath();
+      g.moveTo(C + Math.cos(ang) * 280, C + Math.sin(ang) * 280);
+      g.lineTo(C + Math.cos(ang) * 500, C + Math.sin(ang) * 500);
+      g.stroke();
+    }
+    // руна в центре
+    g.strokeStyle = '#8a2a2a'; g.lineWidth = 6;
+    g.beginPath(); g.arc(C, C, 230, 0, Math.PI * 2); g.stroke();
+    g.beginPath();
+    for (let i = 0; i <= 5; i++) {
+      const ang = -Math.PI / 2 + (i * 2 % 5) / 5 * Math.PI * 2;
+      const x = C + Math.cos(ang) * 230, y = C + Math.sin(ang) * 230;
+      i === 0 ? g.moveTo(x, y) : g.lineTo(x, y);
+    }
+    g.stroke();
+    const t = new THREE.CanvasTexture(c);
+    t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = 8;
+    return t;
+  }
+
+  const arenaFloor = new THREE.Mesh(
+    new THREE.CylinderGeometry(ARENA_R, ARENA_R, 1.5, 72),
+    [new THREE.MeshStandardMaterial({ color: 0x1c1d24, roughness: 1 }),
+     new THREE.MeshStandardMaterial({ map: makeArenaTexture(), roughness: 0.95 }),
+     new THREE.MeshStandardMaterial({ color: 0x15161b, roughness: 1 })]
+  );
+  arenaFloor.position.y = -0.75;
+  arenaFloor.receiveShadow = true;
+  L3.add(arenaFloor);
+
+  const arenaWall = new THREE.Mesh(
+    new THREE.CylinderGeometry(ARENA_R - 0.05, ARENA_R - 0.05, 1.3, 72, 1, true),
+    new THREE.MeshStandardMaterial({ color: 0x2a2b33, roughness: 1, side: THREE.BackSide })
+  );
+  arenaWall.position.y = 0.65;
+  L3.add(arenaWall);
+
+  const flames = [];
+  (function buildPillars() {
+    const stone = new THREE.MeshStandardMaterial({ color: 0x34353f, roughness: 0.95 });
+    const fireMat = new THREE.MeshBasicMaterial({ color: 0xffa23a, toneMapped: false });
+    const N = 10;
+    for (let i = 0; i < N; i++) {
+      const a = i / N * Math.PI * 2;
+      const x = Math.cos(a) * (ARENA_R - 0.3), z = Math.sin(a) * (ARENA_R - 0.3);
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.65, 0.8, 7, 12), stone);
+      pillar.position.set(x, 3.5, z); pillar.castShadow = pillar.receiveShadow = true;
+      L3.add(pillar);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.5, 0.5, 12), stone);
+      bowl.position.set(x, 7.2, z); bowl.castShadow = true;
+      L3.add(bowl);
+      const fire = new THREE.Mesh(new THREE.ConeGeometry(0.5, 1.3, 8), fireMat);
+      fire.position.set(x, 8.0, z);
+      L3.add(fire);
+      let light = null;
+      if (i % 3 === 0) {
+        light = new THREE.PointLight(0xff7a2a, 1.6, 22);
+        light.position.set(x * 0.9, 8.2, z * 0.9);
+        L3.add(light);
+      }
+      flames.push({ fire, light, ph: Math.random() * 10 });
+    }
+  })();
+
+  // Летящие искры
+  const EMBERS = 160;
+  const emberGeo = new THREE.BufferGeometry();
+  const emberPos = new Float32Array(EMBERS * 3);
+  const emberSpd = new Float32Array(EMBERS);
+  for (let i = 0; i < EMBERS; i++) {
+    const a = Math.random() * Math.PI * 2, r = Math.sqrt(Math.random()) * ARENA_R;
+    emberPos[i * 3] = Math.cos(a) * r; emberPos[i * 3 + 1] = Math.random() * 10; emberPos[i * 3 + 2] = Math.sin(a) * r;
+    emberSpd[i] = 0.4 + Math.random() * 0.8;
+  }
+  emberGeo.setAttribute('position', new THREE.BufferAttribute(emberPos, 3));
+  const embers = new THREE.Points(emberGeo, new THREE.PointsMaterial({
+    color: 0xff9b3a, size: 0.13, transparent: true, opacity: 0.85,
+    blending: THREE.AdditiveBlending, depthWrite: false }));
+  embers.frustumCulled = false;
+  L3.add(embers);
+
+  // ---------- Босс ----------
+  const bossGroupY = 1.0;
+  const boss = (() => {
+    const mk = (color, extra = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.7 }, extra));
+    const skin   = mk(0xf6d5c0);
+    const hairM  = mk(0xd8561f, { roughness: 0.55, side: THREE.DoubleSide });
+    const jacket = mk(0x23253d);
+    const skirtM = mk(0x9d1d33);
+    const sock   = mk(0x15151c);
+    const ribbon = mk(0xe0182d);
+    const bFace  = new THREE.MeshStandardMaterial({ roughness: 0.9, transparent: true, map: makeFallbackFace() });
+    const bladeMat = new THREE.MeshStandardMaterial({ color: 0xe4ebf3, metalness: 0.85, roughness: 0.2,
+                                                      emissive: 0xff2200, emissiveIntensity: 0 });
+    const hilt = mk(0x16161a);
+    const goldM = new THREE.MeshStandardMaterial({ color: 0xd9b44a, metalness: 0.7, roughness: 0.3 });
+
+    const root = new THREE.Group();
+    const flipB = new THREE.Group();
+    flipB.rotation.order = 'YXZ';
+    flipB.position.y = bossGroupY;
+    root.add(flipB);
+    const body = new THREE.Group();
+    body.position.y = -bossGroupY;
+    flipB.add(body);
+
+    const add = (geo, mat, parent, x = 0, y = 0, z = 0) => {
+      const m = new THREE.Mesh(geo, mat);
+      m.position.set(x, y, z); m.castShadow = true; parent.add(m); return m;
+    };
+
+    // туловище, юбка, голова
+    add(new THREE.CapsuleGeometry(0.22, 0.36, 8, 16), jacket, body, 0, 1.17, 0);
+    add(new THREE.CylinderGeometry(0.26, 0.44, 0.42, 24), skirtM, body, 0, 0.82, 0);
+    const bHeadR = 0.3;
+    const bHead = add(new THREE.SphereGeometry(bHeadR, 32, 24), skin, body, 0, 1.86, 0);
+    makeFaceMesh(bHeadR, bHead.position, body, bFace);
+
+    // причёска: затылок + макушка
+    const hairBack = add(new THREE.SphereGeometry(bHeadR * 1.08, 32, 24,
+      Math.PI / 2 + 0.75, Math.PI * 2 - 1.5, 0, Math.PI * 0.78), hairM, body, 0, 1.86, 0);
+    const hairTop = add(new THREE.SphereGeometry(bHeadR * 1.08, 32, 16, 0, Math.PI * 2, 0, 0.86), hairM, body, 0, 1.86, 0);
+    hairBack.castShadow = hairTop.castShadow = false;
+
+    // бантик на груди
+    add(new THREE.SphereGeometry(0.05, 10, 8), ribbon, body, 0, 1.5, 0.22);
+    [-1, 1].forEach(s => {
+      const w = add(new THREE.ConeGeometry(0.07, 0.15, 8), ribbon, body, s * 0.1, 1.5, 0.22);
+      w.rotation.z = -s * Math.PI / 2;
+    });
+
+    // хвостики
+    const makeTail = side => {
+      const piv = new THREE.Group();
+      piv.position.set(side * 0.3, 2.0, -0.03);
+      body.add(piv);
+      add(new THREE.SphereGeometry(0.06, 10, 8), ribbon, piv, 0, 0.02, 0);
+      add(new THREE.CapsuleGeometry(0.095, 0.6, 8, 12), hairM, piv, 0, -0.42, 0);
+      return piv;
+    };
+    const tailL = makeTail(-1), tailR = makeTail(1);
+
+    // ноги и руки
+    const makeLimbB = (x, y, r, len, cy, mat) => {
+      const piv = new THREE.Group();
+      piv.position.set(x, y, 0);
+      add(new THREE.CapsuleGeometry(r, len, 8, 12), mat, piv, 0, cy, 0);
+      body.add(piv);
+      return piv;
+    };
+    const legLb = makeLimbB(-0.12, 0.66, 0.1, 0.42, -0.33, sock);
+    const legRb = makeLimbB( 0.12, 0.66, 0.1, 0.42, -0.33, sock);
+    const armLb = makeLimbB(-0.33, 1.45, 0.07, 0.38, -0.3, jacket);
+    const armRb = makeLimbB( 0.33, 1.45, 0.07, 0.38, -0.3, jacket);
+    add(new THREE.SphereGeometry(0.07, 10, 8), skin, armLb, 0, -0.58, 0);
+    add(new THREE.SphereGeometry(0.07, 10, 8), skin, armRb, 0, -0.58, 0);
+
+    // катана в правой руке: клинок продолжает руку вниз
+    const katana = new THREE.Group();
+    katana.position.set(0, -0.56, 0.02);
+    katana.rotation.x = -0.3;
+    armRb.add(katana);
+    add(new THREE.BoxGeometry(0.035, 0.32, 0.035), hilt, katana, 0, -0.02, 0);
+    add(new THREE.CylinderGeometry(0.075, 0.075, 0.014, 16), goldM, katana, 0, -0.2, 0);
+    add(new THREE.BoxGeometry(0.012, 1.3, 0.05), bladeMat, katana, 0, -0.86, 0);
+    const kt = add(new THREE.ConeGeometry(0.035, 0.1, 4), bladeMat, katana, 0, -1.56, 0);
+    kt.rotation.x = Math.PI; kt.scale.set(0.35, 1, 1);
+
+    loadFaceInto(bFace, BOSS_FACE_URL, 'фото босса');
+
+    return {
+      root, flip: flipB, body, armR: armRb, armL: armLb, legL: legLb, legR: legRb, tailL, tailR,
+      bladeMat, mats: [skin, hairM, jacket, skirtM, sock, ribbon, bFace],
+      x: 0, y: 0, z: -6, facing: 0, spin: 0, hp: BOSS_HITS, state: 'intro', t: 0, cd: 1,
+      atk: null, inv: 0, flash: 0, dead: false, last: '', walk: 0
+    };
+  })();
+  L3.add(boss.root);
+
+  // Маркеры атак на полу (предупреждение)
+  const mkMat = () => new THREE.MeshBasicMaterial({ color: 0xff2a1a, transparent: true, opacity: 0,
+    depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+  function makeMarker(geo, rotX, scaleFn) {
+    const g = new THREE.Group();
+    const m = new THREE.Mesh(geo, mkMat());
+    m.rotation.x = rotX;
+    g.add(m);
+    g.userData.mat = m.material; g.userData.mesh = m;
+    g.visible = false;
+    L3.add(g);
+    return g;
+  }
+  const mSector = makeMarker(new THREE.CircleGeometry(1, 40, -Math.PI / 2 - SLASH_HALF, SLASH_HALF * 2), -Math.PI / 2);
+  mSector.userData.mesh.scale.set(SLASH_R, SLASH_R, 1);
+  const mCircle = makeMarker(new THREE.CircleGeometry(1, 48), -Math.PI / 2);
+  const rectGeo = new THREE.PlaneGeometry(1, 1); rectGeo.translate(0, 0.5, 0);
+  const mRect = makeMarker(rectGeo, Math.PI / 2);
+  const markers = [mSector, mCircle, mRect];
+  function hideMarkers() { markers.forEach(m => { m.visible = false; }); }
+  function showMarker(m, x, z, rot, op) {
+    m.visible = true; m.position.set(x, 0.05, z); m.rotation.y = rot; m.userData.mat.opacity = op;
+  }
+
+  // ударная волна при приземлении
+  const shock = new THREE.Mesh(
+    new THREE.RingGeometry(0.85, 1, 48),
+    new THREE.MeshBasicMaterial({ color: 0xffd9b0, transparent: true, opacity: 0, depthWrite: false,
+      side: THREE.DoubleSide, toneMapped: false })
+  );
+  shock.rotation.x = -Math.PI / 2; shock.visible = false;
+  L3.add(shock);
+  let shockT = -1;
+
+  // =====================================================
+  //                        ВВОД
+  // =====================================================
+  const keys = {};
+  const NOKEYS = {};
+  let locked = false, started = false, ended = false;
+  let level = 1;
+  let nearDoor = -1;
+
+  addEventListener('keydown', e => {
+    keys[e.code] = true;
+    if (e.code === 'Space') e.preventDefault();
+    if (e.repeat || !locked || busy) return;
+    if (e.code === 'KeyR' && level === 1) prank();
+    if (e.code === 'KeyE' && level === 2 && nearDoor >= 0) answer(nearDoor);
+    if (e.code === 'KeyQ' && level === 3) tryRoll();
+  });
+  addEventListener('keyup', e => { keys[e.code] = false; });
+  addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+  addEventListener('mousedown', e => {
+    if (e.button === 0 && locked && !busy && level === 3) tryAttack();
+  });
+
+  let yaw = 0, pitch = 0.35, camDist = 6;
+  const overlay = document.getElementById('overlay');
+  const welcome = document.getElementById('welcome');
+
+  document.getElementById('startBtn').addEventListener('click', () => {
+    started = true;
+    welcome.style.display = 'none';
+    renderer.domElement.requestPointerLock();
+  });
+  overlay.addEventListener('click', () => renderer.domElement.requestPointerLock());
+
+  document.addEventListener('pointerlockchange', () => {
+    locked = document.pointerLockElement === renderer.domElement;
+    overlay.style.display = (!locked && started && !ended) ? 'flex' : 'none';
+    if (level === 3 && !ended) {
+      if (locked) music.play().catch(() => {}); else music.pause();
+    }
+  });
+  document.addEventListener('mousemove', e => {
+    if (!locked) return;
+    yaw   -= e.movementX * 0.0025;
+    pitch += e.movementY * 0.0025;
+    pitch = Math.max(-0.1, Math.min(1.3, pitch));
+  });
+  addEventListener('wheel', e => {
+    camDist = Math.max(3, Math.min(10, camDist + e.deltaY * 0.005));
+  }, { passive: true });
+  addEventListener('resize', () => {
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(innerWidth, innerHeight);
+  });
+
+  // Окно с наградой
+  document.getElementById('keyText').textContent = REWARD_KEY;
+  const copyBtn = document.getElementById('copyBtn');
+  copyBtn.addEventListener('click', async () => {
+    let ok = false;
+    try { await navigator.clipboard.writeText(REWARD_KEY); ok = true; } catch (e) {}
+    if (!ok) {
+      const ta = document.createElement('textarea');
+      ta.value = REWARD_KEY; ta.style.position = 'fixed'; ta.style.opacity = 0;
+      document.body.appendChild(ta); ta.select();
+      try { ok = document.execCommand('copy'); } catch (e) {}
+      ta.remove();
+    }
+    copyBtn.textContent = ok ? 'Скопировано ✓' : 'Выделите и скопируйте вручную';
+    setTimeout(() => { copyBtn.textContent = 'Скопировать ключ'; }, 2500);
+  });
+
+  // =====================================================
+  //                   ФИЗИКА И ЛОГИКА
+  // =====================================================
+  const vel = new THREE.Vector3();
+  const p = player.position;
+  let vy = 0, grounded = true, coyote = 0;
+  let standing = null;
+  let facing = Math.PI;
+  let phase = 0;
+  let startTime = null;
+  let hitstop = 0;
+  const camTarget = new THREE.Vector3(0, 1.5, 0);
+  const dir = new THREE.Vector3();
+  const clock = new THREE.Clock();
+
+  let activeBoxes = boxes;
+  const B1 = { minX: -HALF + 0.5, maxX: HALF - 0.5, minZ: -HALF + 0.5, maxZ: HALF - 0.5 };
+  const B2 = { minX: -ROOM_W / 2 + 0.6, maxX: ROOM_W / 2 - 0.6, minZ: WALL_Z + 0.6, maxZ: ROOM_D / 2 - 0.5 };
+  let bounds = B1;
+
+  function overlaps(b) {
+    return p.x + PLAYER_R > b.minX && p.x - PLAYER_R < b.maxX &&
+           p.z + PLAYER_R > b.minZ && p.z - PLAYER_R < b.maxZ &&
+           p.y + PLAYER_H > b.minY && p.y < b.maxY - 0.001;
+  }
+
+  function collideHorizontal(axis) {
+    for (const b of activeBoxes) {
+      if (!b.active || !overlaps(b)) continue;
+      if (b.maxY - p.y <= STEP_UP) {
+        p.y = b.maxY;
+        if (vy < 0) vy = 0;
+        continue;
+      }
+      if (axis === 'x') {
+        p.x = vel.x > 0 ? b.minX - PLAYER_R - 1e-4 : b.maxX + PLAYER_R + 1e-4;
+        vel.x = 0;
+      } else {
+        p.z = vel.z > 0 ? b.minZ - PLAYER_R - 1e-4 : b.maxZ + PLAYER_R + 1e-4;
+        vel.z = 0;
+      }
+    }
+  }
+
+  function updateTraps(dt) {
+    for (const b of traps) {
+      if (b.state === 'warn') {
+        b.t -= dt;
+        const k = 0.05;
+        b.mesh.position.set(b.bx + (Math.random() - 0.5) * k, b.by, b.bz + (Math.random() - 0.5) * k);
+        const f = Math.sin(b.t * 45) > 0 ? 0.7 : 0.1;
+        for (const m of [b.sideMat, b.topMat]) { m.emissive.set(0xff2200); m.emissiveIntensity = f; }
+        if (b.t <= 0) {
+          b.state = 'gone'; b.active = false; b.mesh.visible = false; b.t = TRAP_RESPAWN;
+          b.mesh.position.set(b.bx, b.by, b.bz);
+        }
+      } else if (b.state === 'gone') {
+        b.t -= dt;
+        if (b.t <= 0 && !overlaps(b)) {
+          b.state = 'idle'; b.active = true; b.mesh.visible = true;
+          for (const m of [b.sideMat, b.topMat]) m.emissiveIntensity = 0;
+        }
+      }
+    }
+  }
+
+  function placePlayer(x, y, z) {
+    p.set(x, y, z);
+    vel.set(0, 0, 0); vy = 0; grounded = true; standing = null;
+    camTarget.set(x, y + 1.5, z);
+  }
+
+  function prank() {
+    placePlayer(SPAWN.x, SPAWN.y, SPAWN.z);
+    startTime = null;
+    toast('АХАХАХАХА, поверил)) ЛОХ_)))))))))', 5000);
+  }
+
+  // ----- Переход на уровень 2 -----
+  function enterLevel2() {
+    const sec = startTime ? ((performance.now() - startTime) / 1000).toFixed(1) : null;
+    transition(() => {
+      level = 2;
+      L1.visible = false; L2.visible = true;
+      setPanorama(2);
+      activeBoxes = [];
+      bounds = B2;
+      setStage(0);
+      placePlayer(L2_START.x, 0, L2_START.z);
+      facing = Math.PI; yaw = 0; pitch = 0.12; camDist = 7;
+      showBigTitle('Уровень 2', 3000);
+      if (sec) setTimeout(() => toast('Уровень 1 пройден за ' + sec + ' с', 3500), 3300);
+    });
+  }
+
+  // ----- Ответ на вопрос -----
+  function answer(i) {
+    const q = QUIZ[stage];
+    busy = true;
+    promptEl.style.display = 'none';
+    if (q.ok.includes(i)) {
+      doors[i].open = true;
+      toast(q.ok.length === doors.length ? 'Да-да...' : 'Правильно!', 2200);
+      setTimeout(() => transition(() => {
+        setStage(stage + 1);
+        placePlayer(L2_START.x, 0, L2_START.z);
+        facing = Math.PI; yaw = 0;
+        if (stage >= QUIZ.length) showBigTitle('Все ответы верны!', 3500, 'Иди к лучу света');
+      }), 1100);
+    } else {
+      toast('Неправильно!', 2200, true);
+      setTimeout(() => transition(() => {
+        setStage(0);
+        placePlayer(L2_START.x, 0, L2_START.z);
+        facing = Math.PI; yaw = 0;
+      }), 700);
+    }
+  }
+
+  // =====================================================
+  //                  УРОВЕНЬ 3: БОЙ
+  // =====================================================
+  const pl = { attackT: -1, hit: false, rollT: -1, rx: 0, rz: 1, dead: false };
+  const bossBarEl   = document.getElementById('bossbar');
+  const bossFillEl  = document.getElementById('bossFill');
+  const bossTrailEl = document.getElementById('bossTrail');
+  document.getElementById('bossName').textContent = BOSS_NAME;
+  let bossShown = 1;     // «жёлтый хвост» полоски здоровья
+
+  function clampCircle(o, R) {
+    const d = Math.hypot(o.x, o.z);
+    if (d > R) { o.x *= R / d; o.z *= R / d; }
+  }
+  function updateBossBar() {
+    bossFillEl.style.width = (boss.hp / BOSS_HITS * 100) + '%';
+  }
+
+  function resetFight(first) {
+    placePlayer(0, 0, 11);
+    facing = Math.PI; yaw = 0; pitch = 0.25; camDist = 7;
+    pl.attackT = -1; pl.rollT = -1; pl.hit = false; pl.dead = false;
+    const b = boss;
+    if (first || RESET_BOSS_ON_DEATH) b.hp = BOSS_HITS;
+    b.x = 0; b.z = -6; b.y = 0; b.facing = 0; b.spin = 0;
+    b.state = 'intro'; b.t = first ? 3 : 1.5; b.cd = 1; b.atk = null; b.inv = 99; b.flash = 0;
+    b.dead = false; b.last = '';
+    b.flip.rotation.set(0, 0, 0); b.flip.position.y = bossGroupY;
+    b.body.rotation.x = 0;
+    hideMarkers(); shock.visible = false; shockT = -1;
+    updateBossBar(); bossShown = b.hp / BOSS_HITS;
+    bossBarEl.style.opacity = 1;
+    soulsEl.style.opacity = 0;
+  }
+
+  function enterLevel3() {
+    transition(() => {
+      level = 3;
+      L2.visible = false; L3.visible = true;
+      pano.visible = false;
+      scene.background = new THREE.Color(0x07070c);
+      scene.fog = new THREE.FogExp2(0x0a0a12, 0.026);
+      hemi.color.set(0x8a96c8); hemi.groundColor.set(0x241c1c); hemi.intensity = 0.4;
+      sun.color.set(0xa8b6ff); sun.intensity = 0.5; sun.position.set(-10, 40, 12);
+      activeBoxes = [];
+      sword.visible = true;
+      resetFight(true);
+      showBigTitle('Уровень 3', 3000, 'Победи босса');
+      setTimeout(() => toast('ЛКМ — удар · Q — перекат · Shift — бег', 5000), 3300);
+      music.currentTime = 0;
+      music.play().catch(() => {});
+    });
+  }
+
+  function tryAttack() {
+    if (pl.dead || pl.attackT >= 0 || pl.rollT >= 0) return;
+    pl.attackT = 0; pl.hit = false;
+    const dx = boss.x - p.x, dz = boss.z - p.z;
+    if (!boss.dead && Math.hypot(dx, dz) < 7) facing = Math.atan2(dx, dz);   // лёгкое самонаведение
+  }
+  function tryRoll() {
+    if (pl.dead || pl.rollT >= 0 || pl.attackT >= 0 || !grounded) return;
+    let rx = dir.x, rz = dir.z;
+    if (dir.lengthSq() < 0.01) { rx = Math.sin(facing); rz = Math.cos(facing); }
+    pl.rx = rx; pl.rz = rz; pl.rollT = 0;
+    facing = Math.atan2(rx, rz);
+  }
+
+  function hurtPlayer() {
+    if (pl.dead || boss.dead) return;
+    if (pl.rollT >= 0.03 && pl.rollT < 0.42) return;      // кадры неуязвимости при перекате
+    pl.dead = true; pl.attackT = -1; pl.rollT = -1;
+    showSouls('ВЫ ПОГИБЛИ', 'red', 3200);
+    setTimeout(() => transition(() => resetFight(false)), 3000);
+  }
+
+  function hitBoss() {
+    const b = boss;
+    b.hp--; b.inv = 0.5; b.flash = 0.3; hitstop = 0.09;
+    const dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz) || 1;
+    b.x += dx / d * 0.5; b.z += dz / d * 0.5; clampCircle(b, ARENA_R - 0.8);
+    updateBossBar();
+    if (b.hp <= 0) bossDie();
+  }
+
+  function bossDie() {
+    const b = boss;
+    b.dead = true; b.state = 'dead'; b.atk = null; b.spin = 0;
+    hideMarkers();
+    bossBarEl.style.opacity = 0;
+    showSouls('ВРАГ ПОВЕРЖЕН', 'gold', 4200);
+    setTimeout(() => {
+      ended = true; busy = true;
+      overlay.style.display = 'none';
+      document.exitPointerLock();
+      document.getElementById('reward').style.display = 'flex';
+    }, 5000);
+  }
+
+  // ----- геометрия атак -----
+  function inCone(px, pz, ox, oz, f, range, half) {
+    const dx = px - ox, dz = pz - oz, d = Math.hypot(dx, dz);
+    if (d > range) return false;
+    if (d < 0.6) return true;
+    return (dx * Math.sin(f) + dz * Math.cos(f)) / d > Math.cos(half);
+  }
+  function distToSeg(px, pz, ax, az, bx, bz) {
+    const vx = bx - ax, vz = bz - az, l2 = vx * vx + vz * vz;
+    let t = l2 ? ((px - ax) * vx + (pz - az) * vz) / l2 : 0;
+    t = Math.max(0, Math.min(1, t));
+    return Math.hypot(px - (ax + vx * t), pz - (az + vz * t));
+  }
+
+  // ----- босс: атаки и поведение -----
+  const ATK = {
+    slash:  { wind: 0.75, act: 0.18, rec: 0.95 },   // вертикальный удар
+    spin:   { wind: 0.85, act: 0.50, rec: 1.15 },   // круговой удар
+    thrust: { wind: 0.85, act: 0.28, rec: 1.05 },   // рывок-выпад
+    slam:   { wind: 0.70, act: 0.60, rec: 1.15 }    // прыжок с ударом
+  };
+  const bp = { rx: -0.5, rz: 0.12, lx: -0.5, lz: -0.15, lean: 0, crouch: 0, rate: 12 };
+  let bladeGlow = 0;
+
+  function pickAttack(list) {
+    const l = list.filter(n => n !== boss.last);
+    const arr = l.length ? l : list;
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+  function startAttack(name) {
+    boss.state = 'attack';
+    boss.atk = { name, phase: 'wind', t: 0, hit: false, locked: false };
+    boss.last = name;
+  }
+  function endAttack() {
+    boss.state = 'chase'; boss.atk = null; boss.cd = 0.5 + Math.random() * 0.7;
+    boss.spin = 0; boss.y = 0; hideMarkers();
+  }
+
+  function updateAttack(dt, toP, dist) {
+    const b = boss, a = b.atk, d = ATK[a.name];
+    a.t += dt;
+    const dur = d[a.phase];
+    const k = Math.min(1, a.t / dur);
+    const wind = a.phase === 'wind', act = a.phase === 'act';
+
+    if (wind) bladeGlow = 1.4 * k;
+
+    switch (a.name) {
+      case 'slash':
+        if (wind) {
+          if (k < 0.65) b.facing = turnTo(b.facing, toP, 7 * dt);
+          bp.rx = lerp(-0.5, 2.7, ease(k)); bp.lean = -0.14 * k; bp.rate = 10;
+          showMarker(mSector, b.x, b.z, b.facing, 0.12 + 0.38 * k);
+        } else if (act) {
+          bp.rx = lerp(2.7, -1.45, k); bp.lean = 0.28 * k; bp.rate = 50;
+          b.x += Math.sin(b.facing) * 5 * dt; b.z += Math.cos(b.facing) * 5 * dt;
+          showMarker(mSector, b.x, b.z, b.facing, 0.55 * (1 - k));
+          if (k > 0.35 && !a.hit) {
+            a.hit = true;
+            if (inCone(p.x, p.z, b.x, b.z, b.facing, SLASH_R + 0.3, SLASH_HALF)) hurtPlayer();
+          }
+        } else {
+          bp.rx = lerp(-1.45, -0.5, ease(k)); bp.lean = 0.2 * (1 - k);
+        }
+        break;
+
+      case 'spin':
+        if (wind) {
+          if (k < 0.7) b.facing = turnTo(b.facing, toP, 6 * dt);
+          bp.rx = 0; bp.rz = lerp(0.12, 1.5, ease(k)); bp.lean = 0.1 * k; bp.crouch = 0.15 * k; bp.rate = 10;
+          showMarker(mCircle, b.x, b.z, 0, 0.12 + 0.38 * k);
+          mCircle.userData.mesh.scale.set(SPIN_R, SPIN_R, 1);
+        } else if (act) {
+          b.spin = Math.PI * 2 * k;
+          bp.rx = 0; bp.rz = 1.5; bp.crouch = 0.15; bp.rate = 30;
+          showMarker(mCircle, b.x, b.z, 0, 0.5 * (1 - k));
+          if (k > 0.1 && k < 0.9 && !a.hit && dist < SPIN_R + 0.3) { a.hit = true; hurtPlayer(); }
+        } else {
+          b.spin = 0;
+          bp.rx = -0.5; bp.rz = lerp(1.5, 0.12, ease(k)); bp.lean = 0.1 * (1 - k);
+        }
+        break;
+
+      case 'thrust':
+        if (wind) {
+          if (k < 0.55) b.facing = turnTo(b.facing, toP, 8 * dt);
+          else if (!a.locked) { a.locked = true; }
+          a.len = Math.min(12, dist + 3);
+          bp.rx = 1.3; bp.lean = -0.22 * k; bp.crouch = 0.18 * k; bp.rate = 10;
+          mRect.userData.mesh.scale.set(THRUST_W * 2, a.len, 1);
+          showMarker(mRect, b.x, b.z, b.facing, 0.12 + 0.38 * k);
+        } else if (act) {
+          if (a.t - dt <= 0) { a.angle = b.facing; }
+          bp.rx = -1.5; bp.lean = 0.35; bp.rate = 50;
+          const ox = b.x, oz = b.z, step = a.len / dur * dt;
+          b.x += Math.sin(a.angle) * step; b.z += Math.cos(a.angle) * step;
+          clampCircle(b, ARENA_R - 0.8);
+          mRect.userData.mat.opacity = 0.5 * (1 - k);
+          if (!a.hit && distToSeg(p.x, p.z, ox, oz, b.x, b.z) < THRUST_W) { a.hit = true; hurtPlayer(); }
+        } else {
+          hideMarkers();
+          bp.rx = lerp(-1.5, -0.5, ease(k)); bp.lean = 0.3 * (1 - k);
+        }
+        break;
+
+      case 'slam':
+        if (wind) {
+          if (k < 0.6) { a.tx = p.x; a.tz = p.z; }
+          if (a.tx === undefined) { a.tx = p.x; a.tz = p.z; }
+          const tt = { x: a.tx, z: a.tz }; clampCircle(tt, ARENA_R - 1); a.tx = tt.x; a.tz = tt.z;
+          b.facing = turnTo(b.facing, Math.atan2(a.tx - b.x, a.tz - b.z), 8 * dt);
+          bp.rx = 2.0; bp.lx = 1.2; bp.crouch = 0.3 * k; bp.lean = -0.1 * k; bp.rate = 12;
+          showMarker(mCircle, a.tx, a.tz, 0, 0.12 + 0.38 * k);
+          mCircle.userData.mesh.scale.set(SLAM_R, SLAM_R, 1);
+        } else if (act) {
+          b.x = lerp(a.sx, a.tx, ease(k)); b.z = lerp(a.sz, a.tz, ease(k));
+          b.y = 4.2 * Math.sin(Math.PI * k);
+          bp.rx = k < 0.7 ? 2.7 : lerp(2.7, -1.4, (k - 0.7) / 0.3);
+          bp.lx = 1.4; bp.lean = k < 0.7 ? -0.1 : 0.3; bp.rate = 25;
+          showMarker(mCircle, a.tx, a.tz, 0, 0.5);
+          if (k >= 1 && !a.hit) {
+            a.hit = true; b.y = 0;
+            b.x = a.tx; b.z = a.tz;
+            shock.visible = true; shock.position.set(b.x, 0.06, b.z); shockT = 0;
+            if (Math.hypot(p.x - b.x, p.z - b.z) < SLAM_R + 0.3 && p.y < 1.0) hurtPlayer();
+          }
+        } else {
+          b.y = 0; hideMarkers();
+          bp.rx = lerp(-1.4, -0.5, ease(k)); bp.crouch = 0.25 * (1 - k); bp.lean = 0.2 * (1 - k);
+        }
+        break;
+    }
+
+    if (a.t >= dur) {
+      a.t = 0;
+      if (a.phase === 'wind') { a.phase = 'act'; a.sx = b.x; a.sz = b.z; a.hit = false; }
+      else if (a.phase === 'act') a.phase = 'rec';
+      else endAttack();
+    }
+  }
+
+  function updateBoss(dt) {
+    const b = boss;
+    // поза по умолчанию
+    bp.rx = -0.5; bp.rz = 0.12; bp.lx = -0.5; bp.lz = -0.15; bp.lean = 0; bp.crouch = 0; bp.rate = 12;
+    bladeGlow = 0;
+    b.inv -= dt; b.flash -= dt;
+
+    const dx = p.x - b.x, dz = p.z - b.z, dist = Math.hypot(dx, dz);
+    const toP = Math.atan2(dx, dz);
+    let moving = 0;
+
+    if (b.dead) {
+      b.flip.rotation.x = lerp(b.flip.rotation.x, -1.5, 1 - Math.exp(-5 * dt));
+      b.flip.position.y = lerp(b.flip.position.y, 0.3, 1 - Math.exp(-5 * dt));
+      bp.rx = 0.3; bp.rz = 0.5; bp.lx = 0.3; bp.lz = -0.5;
+    } else if (b.state === 'intro') {
+      b.facing = turnTo(b.facing, toP, 3 * dt);
+      b.t -= dt;
+      if (b.t <= 0) { b.state = 'chase'; b.inv = 0; b.cd = 0.8; }
+    } else if (b.state === 'chase') {
+      b.facing = turnTo(b.facing, toP, 4.5 * dt);
+      if (!pl.dead) {
+        if (dist > 2.6) {
+          moving = dist > 7 ? 5.5 : 3.6;
+          b.x += Math.sin(b.facing) * moving * dt; b.z += Math.cos(b.facing) * moving * dt;
+        }
+        b.cd -= dt;
+        if (b.cd <= 0) {
+          if (dist < 4.3) startAttack(pickAttack(['slash', 'spin', 'slash']));
+          else startAttack(pickAttack(['thrust', 'slam']));
+        }
+      }
+    } else if (b.state === 'attack') {
+      updateAttack(dt, toP, dist);
+    }
+
+    if (!b.dead) clampCircle(b, ARENA_R - 0.8);
+
+    // ----- визуал -----
+    const r = 1 - Math.exp(-bp.rate * dt);
+    b.armR.rotation.x = lerp(b.armR.rotation.x, bp.rx, r);
+    b.armR.rotation.z = lerp(b.armR.rotation.z, bp.rz, r);
+    b.armL.rotation.x = lerp(b.armL.rotation.x, bp.lx, r);
+    b.armL.rotation.z = lerp(b.armL.rotation.z, bp.lz, r);
+    b.body.rotation.x = lerp(b.body.rotation.x, bp.lean, 1 - Math.exp(-12 * dt));
+    b.body.position.y = lerp(b.body.position.y, -bossGroupY - bp.crouch, 1 - Math.exp(-14 * dt));
+
+    b.walk += dt * moving * 1.7;
+    const sw = Math.sin(b.walk) * Math.min(moving / 3, 1) * 0.8;
+    b.legL.rotation.x = lerp(b.legL.rotation.x,  sw, 0.3);
+    b.legR.rotation.x = lerp(b.legR.rotation.x, -sw, 0.3);
+
+    const nowT = performance.now() / 1000;
+    b.tailL.rotation.z = -0.3 - Math.sin(nowT * 3) * 0.1 - moving * 0.03;
+    b.tailR.rotation.z =  0.3 + Math.sin(nowT * 3 + 1) * 0.1 + moving * 0.03;
+    b.tailL.rotation.x = Math.sin(nowT * 2.1) * 0.1 - moving * 0.04;
+    b.tailR.rotation.x = Math.sin(nowT * 2.1 + 1) * 0.1 - moving * 0.04;
+
+    b.flip.rotation.y = b.facing + b.spin;
+    b.root.position.set(b.x, b.y, b.z);
+
+    const glow = b.flash > 0 ? 0.8 : 0;
+    b.mats.forEach(m => { m.emissive.setHex(0xff3322); m.emissiveIntensity = glow; });
+    b.bladeMat.emissiveIntensity = bladeGlow;
+  }
+
+  function updatePlayerCombat(dt) {
+    if (pl.rollT >= 0) { pl.rollT += dt; if (pl.rollT >= ROLL_DUR) pl.rollT = -1; }
+    if (pl.attackT >= 0) {
+      pl.attackT += dt;
+      if (!pl.hit && pl.attackT > 0.15 && pl.attackT < 0.32 && !boss.dead && boss.inv <= 0 && !pl.dead) {
+        const dx = boss.x - p.x, dz = boss.z - p.z, d = Math.hypot(dx, dz);
+        if (d < SWORD_REACH && (d < 0.6 || (dx * Math.sin(facing) + dz * Math.cos(facing)) / d > 0.25)) {
+          pl.hit = true;
+          hitBoss();
+        }
+      }
+      if (pl.attackT >= ATK_DUR) pl.attackT = -1;
+    }
+  }
+
+  // =====================================================
+  //                    ГЛАВНЫЙ ЦИКЛ
+  // =====================================================
+  function update(dt) {
+    const K = (busy || pl.dead) ? NOKEYS : keys;
+
+    const ix = (K.KeyD ? 1 : 0) - (K.KeyA ? 1 : 0);
+    const iz = (K.KeyW ? 1 : 0) - (K.KeyS ? 1 : 0);
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
+    const rx =  Math.cos(yaw), rz = -Math.sin(yaw);
+    dir.set(fx * iz + rx * ix, 0, fz * iz + rz * ix);
+    const hasInput = dir.lengthSq() > 0;
+    if (hasInput) {
+      dir.normalize();
+      if (startTime === null && level === 1) startTime = performance.now();
+    }
+
+    if (level === 3) updatePlayerCombat(dt);
+    const rolling = level === 3 && pl.rollT >= 0;
+    const attacking = level === 3 && pl.attackT >= 0;
+
+    const running = K.ShiftLeft || K.ShiftRight;
+    let speed = running ? RUN_SPEED : WALK_SPEED;
+    if (attacking) speed *= 0.35;
+    let tvx = dir.x * speed, tvz = dir.z * speed;
+    let k = Math.min(1, (grounded ? 14 : 5) * dt);
+    if (rolling) { tvx = pl.rx * ROLL_SPEED; tvz = pl.rz * ROLL_SPEED; k = 1; }
+    vel.x = lerp(vel.x, tvx, k);
+    vel.z = lerp(vel.z, tvz, k);
+
+    updateTraps(dt);
+
+    p.x += vel.x * dt; collideHorizontal('x');
+    p.z += vel.z * dt; collideHorizontal('z');
+
+    if (level === 3) clampCircle(p, ARENA_R - 0.8);
+    else {
+      p.x = Math.max(bounds.minX, Math.min(bounds.maxX, p.x));
+      p.z = Math.max(bounds.minZ, Math.min(bounds.maxZ, p.z));
+    }
+
+    coyote = grounded ? 0.1 : coyote - dt;
+    if (K.Space && coyote > 0 && !rolling) { vy = JUMP_SPEED; coyote = 0; grounded = false; }
+    vy = Math.max(vy - GRAVITY * dt, -30);
+
+    const prevY = p.y;
+    p.y += vy * dt;
+    grounded = false;
+    standing = null;
+
+    if (vy <= 0) {
+      let best = null;
+      for (const b of activeBoxes) {
+        if (!b.active || !overlaps(b)) continue;
+        if (prevY >= b.maxY - 0.05 && (!best || b.maxY > best.maxY)) best = b;
+      }
+      if (best) { p.y = best.maxY; vy = 0; grounded = true; standing = best; }
+    } else {
+      for (const b of activeBoxes) {
+        if (!b.active || !overlaps(b)) continue;
+        if (prevY + PLAYER_H <= b.minY + 0.05) { p.y = b.minY - PLAYER_H; vy = 0; }
+      }
+    }
+    if (p.y <= 0) { p.y = 0; vy = 0; grounded = true; standing = null; }
+
+    if (standing && standing.trap && standing.state === 'idle') {
+      standing.state = 'warn';
+      standing.t = TRAP_DELAY;
+    }
+
+    // ----- вход в луч уровня 1 -----
+    if (level === 1 && !busy && standing === finalPlatform &&
+        Math.hypot(p.x - fx0, p.z - fz0) < 1.8) {
+      enterLevel2();
+    }
+
+    // ----- уровень 2: двери и финальный луч -----
+    nearDoor = -1;
+    if (level === 2 && !busy) {
+      if (stage < QUIZ.length) {
+        if (p.z < WALL_Z + 3.6) {
+          doors.forEach((d, i) => { if (Math.abs(p.x - d.x) < DOOR_W / 2 + 0.2) nearDoor = i; });
+        }
+      } else if (Math.hypot(p.x - BEAM3.x, p.z - BEAM3.z) < 1.8) {
+        enterLevel3();
+      }
+    }
+    promptEl.style.display = nearDoor >= 0 ? 'block' : 'none';
+
+    doors.forEach(d => {
+      d.pivot.rotation.y = lerp(d.pivot.rotation.y, d.open ? -1.75 : 0, 1 - Math.exp(-6 * dt));
+    });
+
+    // ----- уровень 3: босс -----
+    if (level === 3) {
+      updateBoss(dt);
+      bossShown = lerp(bossShown, boss.hp / BOSS_HITS, 1 - Math.exp(-2.5 * dt));
+      bossTrailEl.style.width = (bossShown * 100) + '%';
+
+      const nowT = performance.now() / 1000;
+      flames.forEach(f => {
+        const s = 1 + Math.sin(nowT * 9 + f.ph) * 0.12 + Math.sin(nowT * 5.3 + f.ph) * 0.08;
+        f.fire.scale.set(1, s, 1);
+        if (f.light) f.light.intensity = 1.5 * s;
+      });
+      for (let i = 0; i < EMBERS; i++) {
+        emberPos[i * 3 + 1] += emberSpd[i] * dt;
+        emberPos[i * 3] += Math.sin(nowT + i) * 0.2 * dt;
+        if (emberPos[i * 3 + 1] > 11) emberPos[i * 3 + 1] = 0;
+      }
+      emberGeo.attributes.position.needsUpdate = true;
+
+      if (shockT >= 0) {
+        shockT += dt;
+        const s = lerp(0.5, SLAM_R * 1.5, Math.min(1, shockT / 0.4));
+        shock.scale.set(s, s, 1);
+        shock.material.opacity = 0.7 * (1 - Math.min(1, shockT / 0.4));
+        if (shockT >= 0.4) { shock.visible = false; shockT = -1; }
+      }
+    }
+
+    // ----- модель героя -----
+    if (hasInput && !rolling && !attacking) {
+      const target = Math.atan2(dir.x, dir.z);
+      const d = Math.atan2(Math.sin(target - facing), Math.cos(target - facing));
+      facing += d * Math.min(1, 12 * dt);
+    }
+    flip.rotation.y = facing;
+
+    const hSpeed = Math.hypot(vel.x, vel.z);
+    phase += dt * (3 + hSpeed * 1.5);
+    const amp = Math.min(hSpeed / 5, 1);
+    const swing = Math.sin(phase) * amp * 0.9;
+    const t = Math.min(1, 15 * dt);
+    let bob = 0;
+
+    if (grounded) {
+      legL.rotation.x = lerp(legL.rotation.x,  swing, t);
+      legR.rotation.x = lerp(legR.rotation.x, -swing, t);
+      armL.rotation.x = lerp(armL.rotation.x, -swing, t);
+      armR.rotation.x = lerp(armR.rotation.x,  swing, t);
+      armL.rotation.z = lerp(armL.rotation.z, -0.12, t);
+      armR.rotation.z = lerp(armR.rotation.z,  0.12, t);
+      bob = Math.abs(Math.sin(phase)) * 0.06 * amp;
+    } else {
+      legL.rotation.x = lerp(legL.rotation.x,  0.5, t);
+      legR.rotation.x = lerp(legR.rotation.x, -0.3, t);
+      armL.rotation.x = lerp(armL.rotation.x,  0, t);
+      armR.rotation.x = lerp(armR.rotation.x,  0, t);
+      armL.rotation.z = lerp(armL.rotation.z, -1.3, t);
+      armR.rotation.z = lerp(armR.rotation.z,  1.3, t);
+    }
+    model.position.y = -FLIP_Y + bob;
+
+    if (level === 3) {
+      if (attacking) {                      // замах → удар → возврат
+        const a = pl.attackT;
+        let ax;
+        if (a < 0.14)      ax = lerp(0.2, 2.7, ease(a / 0.14));
+        else if (a < 0.28) ax = lerp(2.7, -1.4, (a - 0.14) / 0.14);
+        else               ax = lerp(-1.4, 0, ease(Math.min(1, (a - 0.28) / 0.22)));
+        armR.rotation.x = ax; armR.rotation.z = 0.12;
+        armL.rotation.x = -0.4;
+      } else if (grounded) {
+        armR.rotation.x = lerp(armR.rotation.x, -0.25 + swing * 0.3, t);   // меч держим чуть впереди
+      }
+      if (rolling) {
+        legL.rotation.x = legR.rotation.x = 1.3;
+        armL.rotation.x = armR.rotation.x = 1.2;
+      }
+    }
+
+    // кувырок / падение мёртвого героя
+    if (pl.dead) {
+      flip.rotation.x = lerp(flip.rotation.x, -1.45, 1 - Math.exp(-9 * dt));
+      flip.position.y = lerp(flip.position.y, 0.3, 1 - Math.exp(-9 * dt));
+    } else {
+      flip.rotation.x = rolling ? Math.PI * 2 * (pl.rollT / ROLL_DUR) : 0;
+      flip.position.y = FLIP_Y;
+    }
+
+    // лучи света
+    const now = performance.now() / 1000;
+    beams.forEach(b => {
+      b.beam.material.opacity = 0.28 + Math.sin(now * 2) * 0.06;
+      b.core.material.opacity = 0.30 + Math.sin(now * 3) * 0.08;
+      b.pad.material.opacity = 0.4 + Math.sin(now * 2.5) * 0.1;
+      b.light.intensity = 1.4 + Math.sin(now * 3) * 0.3;
+    });
+
+    // камера
+    const target = new THREE.Vector3(p.x, p.y + 1.5, p.z);
+    camTarget.lerp(target, 1 - Math.exp(-12 * dt));
+    const cp = Math.cos(pitch);
+    camera.position.set(
+      camTarget.x + Math.sin(yaw) * cp * camDist,
+      Math.max(0.3, camTarget.y + Math.sin(pitch) * camDist),
+      camTarget.z + Math.cos(yaw) * cp * camDist
+    );
+    if (level === 2) {   // камера не уходит за стену комнаты
+      camera.position.z = Math.max(camera.position.z, WALL_Z + 0.5);
+      camera.position.x = Math.max(-ROOM_W / 2 - 4, Math.min(ROOM_W / 2 + 4, camera.position.x));
+    }
+    camera.lookAt(camTarget);
+
+    pano.position.set(camera.position.x, 2 + camera.position.y * 0.6, camera.position.z);
+  }
+
+  function loop() {
+    requestAnimationFrame(loop);
+    const real = Math.min(clock.getDelta(), 0.05);
+    let dt = real;
+    if (hitstop > 0) { dt *= 0.12; hitstop -= real; }    // «замирание» в момент попадания
+    if (started) update(dt);
+    renderer.render(scene, camera);
+  }
+  loop();
+})();
+</script>
+</body>
+</html>
